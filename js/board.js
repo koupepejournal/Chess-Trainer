@@ -22,7 +22,7 @@ document.addEventListener('appearance', () => all.forEach(b => b.render()));
 export class Board {
   constructor(el, opts = {}) {
     this.el = el;
-    this.opts = opts;              // { onMove(move), canMove(color) -> bool }
+    this.opts = opts;              // { onMove(move), canMove(color) -> bool, display: true for a picture-only board }
     this.orientation = 'w';
     this.chess = new Chess();
     this.selected = null;
@@ -40,8 +40,11 @@ export class Board {
     this.sqEl = el.querySelector('.squares');
     this.svg = el.querySelector('.arrows');
     this.promoEl = el.querySelector('.promo');
-    this.sqEl.addEventListener('pointerdown', e => this.down(e));
-    el.addEventListener('contextmenu', e => e.preventDefault());
+    if (opts.display) el.classList.add('display');   // just for show: no moves, no arrows, scrolls like the page
+    else {
+      this.sqEl.addEventListener('pointerdown', e => this.down(e));
+      el.addEventListener('contextmenu', e => e.preventDefault());
+    }
     all.add(this);
     this.render();
   }

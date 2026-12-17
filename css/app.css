@@ -47,6 +47,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 18px 16px 40px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
 
 /* board */
+/* a board that's only a picture (home page) */
+.board.display { touch-action: manipulation; pointer-events: none; }
 /* phones: no zoom on a quick double tap (tapping fast on the board or the move arrows); pinch-zoom still works */
 *, *::before, *::after { touch-action: manipulation; }
 .board { position: relative; width: 100%; aspect-ratio: 1; user-select: none; -webkit-user-select: none; touch-action: none; border-radius: 4px; overflow: hidden; box-shadow: 0 6px 24px #0004; }
