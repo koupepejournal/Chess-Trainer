@@ -32,7 +32,8 @@ function bus() {
   const c = ac();
   if (!out) {
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; lp.Q.value = 0.5;
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3;
+    const comp = c.createDynamicsCompressor();   // evens out loudness and stops peaks from crackling
+    comp.threshold.value = -18; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.001; comp.release.value = 0.12;
     lp.connect(comp).connect(c.destination); out = lp;
   }
   return out;
@@ -43,24 +44,26 @@ const env = (g, t0, peak, attack, dur) => {
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
 };
 
-// A soft wooden "thock": a low sine that drops in pitch (the body) plus a tiny muffled tap (the contact).
+// A soft wooden "thock": a muffled knock in the middle of the range (phone speakers can't play deep sounds,
+// so it stays above ~400 Hz) with the sharp top end filtered away so it never sounds metallic.
 // `pitch` scales it: the opponent's pieces sound a little lower than yours.
 function thock(t0, { pitch = 1, gain = 1, body = 1 } = {}) {
   const c = ac(), v = vol() * gain;
-  const o = c.createOscillator(), og = c.createGain();
-  o.type = 'sine';
-  o.frequency.setValueAtTime(240 * pitch, t0);
-  o.frequency.exponentialRampToValueAtTime(115 * pitch, t0 + 0.09);
-  env(og, t0, 0.55 * v * body, 0.004, 0.13);
-  o.connect(og).connect(bus()); o.start(t0); o.stop(t0 + 0.16);
-
-  const len = Math.ceil(c.sampleRate * 0.03);
+  const len = Math.ceil(c.sampleRate * 0.07);
   const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 4;
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 5;
   const n = c.createBufferSource(); n.buffer = buf;
-  const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400 * pitch; f.Q.value = 0.7;
-  const ng = c.createGain(); ng.gain.value = 0.35 * v;
-  n.connect(f).connect(ng).connect(bus()); n.start(t0);
+  const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 800 * pitch; bp.Q.value = 1.6;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2000; lp.Q.value = 0.5;
+  const ng = c.createGain(); ng.gain.value = 6 * v;
+  n.connect(bp).connect(lp).connect(ng).connect(bus()); n.start(t0);
+
+  const o = c.createOscillator(), og = c.createGain();      // the hollow "wood" resonance
+  o.type = 'sine';
+  o.frequency.setValueAtTime(560 * pitch, t0);
+  o.frequency.exponentialRampToValueAtTime(420 * pitch, t0 + 0.06);
+  env(og, t0, 0.35 * v * body, 0.003, 0.08);
+  o.connect(og).connect(bus()); o.start(t0); o.stop(t0 + 0.1);
 }
 // A soft bell-like note (sine with a quiet octave on top), for check, promotion and puzzle results.
 function chime(t0, freq, dur = 0.45, gain = 0.16) {
