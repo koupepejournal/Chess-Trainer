@@ -142,14 +142,19 @@ export class Board {
       if (a.from === a.to) return `<circle cx="${x1 + .5}" cy="${y1 + .5}" r=".44" fill="none" stroke="${COLORS[c]}" stroke-width=".07" opacity="${op}"/>`;
       const [x2, y2] = this.xy(a.to);
       const ax = x1 + .5, ay = y1 + .5, bx = x2 + .5, by = y2 + .5;
-      const len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len;
+      // knight moves bend at a corner (two squares along, then one across), like the knight itself
+      const dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
+      const knight = (dx === 1 && dy === 2) || (dx === 2 && dy === 1);
+      const [cx, cy] = knight ? (dx === 2 ? [bx, ay] : [ax, by]) : [ax, ay];   // where the last straight part starts
+      const len = Math.hypot(bx - cx, by - cy), ux = (bx - cx) / len, uy = (by - cy) / len;
       // arrowhead drawn as a triangle, so it works with several boards on one page
       const tx = bx - ux * .12, ty = by - uy * .12;            // tip, just short of the square's centre
       const hx = tx - ux * .36, hy = ty - uy * .36;             // base of the head
       const nx = -uy * .2, ny = ux * .2;                        // half the head's width
       const f = n => n.toFixed(3);
+      const pts = (knight ? [[ax, ay], [cx, cy]] : [[ax, ay]]).concat([[hx + ux * .02, hy + uy * .02]]).map(([x, y]) => f(x) + ',' + f(y)).join(' ');
       return `<g opacity="${op}" fill="${COLORS[c]}" stroke="${COLORS[c]}">` +
-        `<line x1="${f(ax)}" y1="${f(ay)}" x2="${f(hx + ux * .02)}" y2="${f(hy + uy * .02)}" stroke-width=".15" stroke-linecap="round"/>` +
+        `<polyline points="${pts}" fill="none" stroke-width=".15" stroke-linecap="round" stroke-linejoin="round"/>` +
         `<polygon points="${f(tx)},${f(ty)} ${f(hx + nx)},${f(hy + ny)} ${f(hx - nx)},${f(hy - ny)}" stroke="none"/></g>`;
     };
     this.svg.innerHTML = this.arrows.map(a => shape(a, .8)).join('') + this.drawn.map(a => shape(a, .75)).join('') + (this.preview ? shape(this.preview, .5) : '');
