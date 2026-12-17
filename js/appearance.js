@@ -80,7 +80,7 @@ export function openSettings() {
     $('#set-vol', dlg).onchange = () => play('capture');
     $('#set-test', dlg).onclick = () => [['move'], ['move', { mine: false }], ['capture'], ['castle'], ['check'], ['promote']].forEach(([k, o], i) => setTimeout(() => play(k, o), i * 450));
     // version = the name of the offline copy the app is running from
-    caches?.keys?.().then(k => { const v = k.find(x => x.startsWith('chesstrainer-')); $('#set-ver', dlg).textContent = v ? 'Version ' + v.slice(13, 20) : 'Version: not installed (running online only)'; }).catch(() => {});
+    caches?.keys?.().then(k => { const v = k.find(x => x.startsWith('chesstrainer-')); $('#set-ver', dlg).textContent = (v ? 'Version ' + v.slice(13, 20) : 'Version: not installed (running online only)') + ' · ' + location.host; }).catch(() => {});
     $('#set-upd', dlg).onclick = async e => {
       const b = e.target;
       const reg = await navigator.serviceWorker?.getRegistration?.();

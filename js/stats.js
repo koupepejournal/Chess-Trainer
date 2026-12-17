@@ -89,6 +89,7 @@ export function mountStats(root, { openGame }) {
         <li>Create a key: open <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Chess%20trainer%20sync" target="_blank" rel="noopener">this page</a>, choose an expiration (or “No expiration”), keep only <b>gist</b> ticked, and press <b>Generate token</b>. Copy the key it shows (it starts with <code>ghp_</code>).</li>
         <li>Paste it below, then do the same on your other device with the <b>same key</b>.</li>
       </ol>
+      <p class="small">This copy of the app lives at <b>${esc(location.host)}</b>. Each web address keeps its own key, so if you've already typed it in before, you're probably on a different address than last time: open the one you used then.</p>
       <div class="inline"><input id="st-token" type="password" placeholder="ghp_…" autocomplete="off" spellcheck="false" aria-label="GitHub key"><button id="st-connect" class="primary">Turn on sync</button></div>
       <p class="small">The key only lets this app manage your gists, and it is stored on this device only. It is never included in backups. Anyone who knows the gist's web address could read your chess progress, but nothing else.</p>`;
     $('#st-connect', el).onclick = async () => {

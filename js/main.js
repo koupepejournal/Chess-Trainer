@@ -62,6 +62,9 @@ document.addEventListener('touchend', e => {
   if (!t.closest?.('.board')) t.click?.();          // ...so click buttons ourselves; the board uses its own touch handling
 }, { passive: false });
 
+// ask the browser not to clear this app's storage (progress, sync key) when the phone is short of space
+navigator.storage?.persist?.().catch(() => {});
+
 if ('serviceWorker' in navigator && isSecureContext) {
   const opened = performance.now();
   const hadController = !!navigator.serviceWorker.controller;
