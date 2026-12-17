@@ -200,6 +200,7 @@ export class Board {
     if (!this.promoEl.hidden) return;
     if (e.button === 2) return this.rightDown(e);
     if (e.button !== 0) return;
+    if (this.drag) { if (e.pointerType === 'touch') return this.cancelMove(); this.cancelDrag(); }  // a second finger: drop the piece
     this.clearDrawings();
     const sq = this.sqAt(e.clientX, e.clientY);
     if (!sq) return;
@@ -219,7 +220,9 @@ export class Board {
     ghost.style.width = ghost.style.height = size + 'px';
     const d = { sq, img, ghost, moved: false };
     const place = ev => { ghost.style.left = ev.clientX - size / 2 + 'px'; ghost.style.top = ev.clientY - size / 2 + 'px'; };
+    d.id = e.pointerId;
     d.move = ev => {
+      if (ev.pointerId !== d.id) return;
       if (ev.button === 2) return this.cancelMove();   // right button pressed during a drag
       if (!d.moved && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return;
       if (!d.moved) { d.moved = true; document.body.appendChild(ghost); img.style.opacity = '.25'; }
@@ -227,7 +230,7 @@ export class Board {
     };
     d.mouse = ev => { if (ev.button === 2) { ev.preventDefault(); this.cancelMove(); } };
     d.up = ev => {
-      if (ev.button !== 0) return;
+      if (ev.pointerId !== d.id || ev.button !== 0) return;
       this.cancelDrag();
       if (d.moved) {
         const to = this.sqAt(ev.clientX, ev.clientY);
@@ -239,6 +242,9 @@ export class Board {
     this.drag = d;
     addEventListener('pointermove', d.move);
     addEventListener('pointerup', d.up);
+    // the phone took the touch over (scroll, zoom, a call...): put the piece back, keep it selected
+    d.cancel = ev => { if (ev.pointerId === d.id) { this.cancelDrag(); this.render(); } };
+    addEventListener('pointercancel', d.cancel);
     addEventListener('mousedown', d.mouse, true);
   }
   cancelDrag() {
@@ -247,6 +253,7 @@ export class Board {
     this.drag = null;
     removeEventListener('pointermove', d.move);
     removeEventListener('pointerup', d.up);
+    removeEventListener('pointercancel', d.cancel);
     removeEventListener('mousedown', d.mouse, true);
     d.ghost.remove();
     d.img.style.opacity = '';

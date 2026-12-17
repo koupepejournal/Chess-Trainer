@@ -47,6 +47,21 @@ route(location.hash.slice(1) || 'home');
 // Updates: the app asks for a new version every time it is opened or brought back to the front (an
 // installed app resumed from the app switcher is not reloaded, so the browser would not check by itself).
 // A new version that arrives while the app is starting up is applied straight away; later, a bar offers it.
+// Phones: never zoom the page. Zooming gets in the way of playing (and the board blocks pinching back out).
+// iPhone ignores the viewport setting, so also block its pinch gesture and the double-tap zoom here.
+for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+let lastTap = 0;
+document.addEventListener('touchend', e => {
+  const now = e.timeStamp, quick = now - lastTap < 350;
+  lastTap = now;
+  if (!quick || e.touches.length || e.changedTouches.length !== 1) return;
+  const t = e.target;
+  if (t.closest?.('input, textarea, select, [contenteditable]')) return;
+  e.preventDefault();                               // stops the zoom (and the browser's own click)...
+  if (!t.closest?.('.board')) t.click?.();          // ...so click buttons ourselves; the board uses its own touch handling
+}, { passive: false });
+
 if ('serviceWorker' in navigator && isSecureContext) {
   const opened = performance.now();
   const hadController = !!navigator.serviceWorker.controller;
