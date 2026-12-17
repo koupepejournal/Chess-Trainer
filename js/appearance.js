@@ -78,7 +78,7 @@ export function openSettings() {
     $('#set-snd', dlg).onchange = e => { S.settings.sound = e.target.checked; save(); if (e.target.checked) play('move'); };
     $('#set-vol', dlg).oninput = e => { S.settings.volume = +e.target.value; save(); };
     $('#set-vol', dlg).onchange = () => play('capture');
-    $('#set-test', dlg).onclick = () => { play('move'); setTimeout(() => play('capture'), 300); setTimeout(() => play('check'), 600); };
+    $('#set-test', dlg).onclick = () => [['move'], ['move', { mine: false }], ['capture'], ['castle'], ['check'], ['promote']].forEach(([k, o], i) => setTimeout(() => play(k, o), i * 450));
     // version = the name of the offline copy the app is running from
     caches?.keys?.().then(k => { const v = k.find(x => x.startsWith('chesstrainer-')); $('#set-ver', dlg).textContent = v ? 'Version ' + v.slice(13, 20) : 'Version: not installed (running online only)'; }).catch(() => {});
     $('#set-upd', dlg).onclick = async e => {

@@ -67,7 +67,7 @@ export class Board {
     }
     this.render();
     this.animate(before);
-    if (step && !silent) moveSound(step.mv, step.c);
+    if (step && !silent) moveSound(step.mv, step.c, step.mv.color === this.orientation);
     if (step && this.premove) setTimeout(() => this.playPremove(), 40);
   }
   // Is `fen` exactly one move on from `prev`? (Used for sounds and for keeping a held piece.)
