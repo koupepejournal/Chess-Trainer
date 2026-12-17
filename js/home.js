@@ -18,10 +18,9 @@ export function mountHome(root, { go, startPuzzles, loadGames, openGame }) {
     </div>
     <div class="cards" id="hm-cards"></div>`;
 
-  // A decorative position: Légal's mate, one move before Nd5#.
+  // A decorative position (Légal's mate, one move before Nd5#), just a picture
   const board = new Board($('#hm-board', root), { display: true });
   board.setPosition('rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R w KQ - 1 7', { lastMove: ['e8', 'e7'], silent: true });
-  board.setArrows([{ from: 'c3', to: 'd5', color: 'green' }]);
 
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-go]');
