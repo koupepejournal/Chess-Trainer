@@ -1,7 +1,7 @@
 // Board colours, piece sets, sound and coordinates. Opened from the gear button in the header.
 import { S, save } from './store.js';
 import { $, esc } from './ui.js';
-import { play } from './sound.js';
+import { play, soundInfo } from './sound.js';
 
 export const BOARDS = {
   wood: ['Wood', '#ecd8b4', '#b38157'],
@@ -63,6 +63,7 @@ export function openSettings() {
       <div class="setrow"><label class="sw"><input type="checkbox" id="set-snd" ${get('sound', true) ? 'checked' : ''}> Move sounds</label>
         <input type="range" id="set-vol" min="0" max="1" step="0.05" value="${get('volume', 0.7)}" aria-label="Volume">
         <button class="ghost-btn" id="set-test">Test</button></div>
+      <div class="setrow"><span class="small" id="set-sinfo"></span></div>
       <div class="setrow"><label class="small">Piece animation <select id="set-anim">${[[0, 'Off'], [120, 'Fast'], [200, 'Normal'], [320, 'Slow']].map(([v, n]) =>
         `<option value="${v}" ${get('animation', 200) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
       <div class="setrow"><label class="sw"><input type="checkbox" id="set-coords" ${get('coords', true) ? 'checked' : ''}> Show coordinates</label></div>
@@ -78,7 +79,9 @@ export function openSettings() {
     $('#set-snd', dlg).onchange = e => { S.settings.sound = e.target.checked; save(); if (e.target.checked) play('move'); };
     $('#set-vol', dlg).oninput = e => { S.settings.volume = +e.target.value; save(); };
     $('#set-vol', dlg).onchange = () => play('capture');
-    $('#set-test', dlg).onclick = () => [['move'], ['move', { mine: false }], ['capture'], ['castle'], ['check'], ['promote']].forEach(([k, o], i) => setTimeout(() => play(k, o), i * 450));
+    const sinfo = () => { $('#set-sinfo', dlg).textContent = 'Sound: ' + soundInfo(); };
+    sinfo(); setTimeout(sinfo, 600);
+    $('#set-test', dlg).onclick = () => { setTimeout(sinfo, 400); return [['move'], ['move', { mine: false }], ['capture'], ['castle'], ['check'], ['promote']].forEach(([k, o], i) => setTimeout(() => play(k, o), i * 450)); };
     // version = the name of the offline copy the app is running from
     caches?.keys?.().then(k => { const v = k.find(x => x.startsWith('chesstrainer-')); $('#set-ver', dlg).textContent = (v ? 'Version ' + v.slice(13, 20) : 'Version: not installed (running online only)') + ' · ' + location.host; }).catch(() => {});
     $('#set-upd', dlg).onclick = async e => {
