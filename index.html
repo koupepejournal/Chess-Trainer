@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess trainer</title>
+<meta name="theme-color" content="#15171c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Chess">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#home"><img src="pieces/cburnett/wN.svg" alt="">Chess trainer</a>
+  <nav><a href="#home">Home</a><a href="#puzzles">Puzzles</a><a href="#review">Game review</a><a href="#stats">Stats</a></nav>
+  <a class="chip" href="#stats" title="Puzzle rating"><span>Rating</span><b id="rating">1200</b></a>
+  <button id="gear" class="gear" title="Board, pieces &amp; sound" aria-label="Settings">⚙</button>
+</header>
+<main>
+  <section id="v-home"></section>
+  <section id="v-puzzles" hidden></section>
+  <section id="v-review" hidden></section>
+  <section id="v-stats" hidden></section>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

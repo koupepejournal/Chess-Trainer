@@ -1,0 +1,8 @@
+# installed packages (tools/: run npm install there)
+node_modules/
+package-lock.json
+# local files
+*.zip
+.env*
+.DS_Store
+Thumbs.db

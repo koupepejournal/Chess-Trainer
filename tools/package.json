@@ -1,0 +1,8 @@
+{
+  "name": "chess-trainer-tools",
+  "private": true,
+  "type": "module",
+  "description": "Optional: mine tactics puzzles from your own PGN files with Stockfish",
+  "scripts": { "mine": "node mine-puzzles.mjs" },
+  "dependencies": { "chess.js": "1.4.0", "stockfish": "19.0.2" }
+}
