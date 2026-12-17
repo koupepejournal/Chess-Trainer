@@ -11,6 +11,7 @@ function ac() {
 // down), and tap-to-move happens as the finger goes down. So switch audio on at the first tap, key press
 // or click anywhere, and again whenever the phone has paused it (e.g. after switching apps).
 function unlock() {
+  keepPlayback();
   try {
     const c = ac();
     if (c.state === 'running') return;
@@ -21,6 +22,34 @@ function unlock() {
   } catch { /* no audio */ }
 }
 for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, unlock, { capture: true, passive: true });
+
+// iPhone home-screen app: it ignores audioSession below, so the ring/silent switch mutes the sounds. A silent
+// HTML <audio> loop puts the app in "playback" mode, where the sounds are heard whatever the switch says.
+const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let keeper;
+function silentWav() {
+  const rate = 8000, n = rate, b = new DataView(new ArrayBuffer(44 + n));
+  const str = (o, t) => [...t].forEach((ch, i) => b.setUint8(o + i, ch.charCodeAt(0)));
+  str(0, 'RIFF'); b.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, rate, true); b.setUint32(28, rate, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); str(36, 'data'); b.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);   // 8-bit silence
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function keepPlayback() {
+  if (!iOS) return;
+  if (!vol() || document.visibilityState !== 'visible') return keeper?.pause();
+  try {
+    if (!keeper) {
+      keeper = document.createElement('audio');
+      keeper.src = silentWav(); keeper.loop = true; keeper.preload = 'auto';
+      keeper.setAttribute('playsinline', ''); keeper.setAttribute('x-webkit-airplay', 'deny');
+      keeper.disableRemotePlayback = true;
+    }
+    if (keeper.paused) keeper.play().catch(() => {});
+  } catch { /* ignore */ }
+}
+// stop the silent loop while the app is in the background, so nothing shows as "playing"
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') keeper?.pause(); });
 // iPhone: play even when the ring/silent switch is on silent (Safari 16.4+); it's the app's own volume setting that rules
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older iOS */ }
 
