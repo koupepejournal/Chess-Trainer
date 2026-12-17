@@ -1,9 +1,42 @@
 # Chess trainer
 
-Free, private puzzles and game review that run in your browser. There's no account, and
-nothing is sent anywhere except requests for puzzles and games from Lichess and chess.com.
+Free puzzles and game review that run in your browser, on computer and phone. Nothing is sent anywhere
+except requests for puzzles and games from Lichess and chess.com, and your progress to your own GitHub (if you turn on sync).
 
-## Run it
+## The app's address
+
+It's hosted free on GitHub Pages from this repository:
+**https://koupepejournal.github.io/Chess-Trainer/**
+
+One fixed address, no hosting account and no limits. Every change pushed to `main` goes live
+by itself within a minute or two, and installed copies switch to it the next time they're opened.
+
+(Setup, done once: the repository is public, and Settings → Pages → *Deploy from a branch*, `main`, `/ (root)`.)
+
+## Install it on your phone
+
+Open the address above on your phone:
+- **iPhone (Safari):** tap Share, then **Add to Home Screen**.
+- **Android (Chrome):** tap **Install app**, or ⋮ → *Install app* / *Add to Home screen*.
+
+It opens full-screen from its own icon and runs entirely on the phone, so your computer can be off.
+After the first launch it also works offline, apart from Lichess puzzles and fetching chess.com/Lichess games.
+
+## Sync between computer and phone
+
+Progress (rating, puzzle history, missed puzzles, reviewed games) syncs automatically through a private
+"secret gist" in your GitHub account. Set it up once per device, on Stats → *Sync between devices*:
+
+1. Create a key at https://github.com/settings/tokens/new?scopes=gist&description=Chess%20trainer%20sync:
+   expiration **No expiration**, only **gist** ticked, then **Generate token** and copy it.
+2. Paste it on the computer, and the **same key** in the phone's home-screen app.
+
+Each device then syncs a few seconds after every puzzle, and whenever the app is opened.
+The key stays on the device and is never in backups. On iPhone, Safari and the home-screen app keep
+separate storage, so enter the key in the home-screen app and use that.
+You only need to enter it again if you delete the app or clear the browser's data.
+
+## Run it on your own computer (optional)
 
 You need Python 3, which is already installed on macOS and Linux. On Windows, get it from python.org.
 
@@ -12,28 +45,6 @@ You need Python 3, which is already installed on macOS and Linux. On Windows, ge
 
 Then open <http://localhost:8000>. You have to run it through `start`; opening `index.html`
 directly won't work, because browsers only run the chess engine from a web server.
-
-## Use it on your phone (installable app)
-
-Phones only install web apps served from an **https://** address, so put the folder online once. It's free:
-
-1. Go to https://app.netlify.com/drop and make a free account.
-2. Drag the whole `chess-trainer` folder onto the page. You get an address like `https://something.netlify.app`.
-3. Open that address on your phone:
-   - **Android (Chrome):** tap **Install app** on the home screen, or ⋮ → *Install app* / *Add to Home screen*.
-   - **iPhone (Safari):** tap Share, then **Add to Home Screen**.
-
-It then opens full-screen from its own icon. After the first launch it works offline, apart from the online
-parts: Lichess puzzles and fetching chess.com/Lichess games. Offline it uses the built-in puzzles,
-any puzzle file you imported, and your saved games. Game analysis runs on the phone, so it works offline too.
-
-**To update:** drag the new folder onto your Netlify site's *Deploys* page. Phones pick up the new
-version the next time the app is opened.
-
-Your phone keeps its own progress. To move progress between devices, use Stats → Export backup / Import backup.
-
-Without hosting, you can also open it on a phone on the same Wi-Fi as the computer running `start`.
-Use the address `start.sh` prints, e.g. `http://192.168.1.23:8000`. That works in the browser, but it can't be installed (no https).
 
 ## What's in it
 
@@ -79,6 +90,6 @@ offline, so phones notice there's a new version.
 
 ## Notes
 
-- Progress lives in your browser's storage. Use Stats → Export backup to move it between browsers or machines.
+- Progress lives in your browser's storage, synced through GitHub if sync is on. Stats → Export backup also saves it to a file.
 - Move labels follow the usual win-probability method (as Lichess does). They'll be close to chess.com's but won't match exactly.
 - Libraries: Stockfish.js (GPLv3), chess.js (BSD-2), and the cburnett piece set from Lichess (GPLv2+). This is fine for personal use.

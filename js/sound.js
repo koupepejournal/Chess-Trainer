@@ -125,7 +125,7 @@ function unlockMedia() {
   for (const a of pool) if (!a.unlocked && !a.unlocking) {
     a.unlocking = true;
     a.src = silence();
-    a.play().then(() => { a.unlocked = true; }).catch(() => {}).finally(() => { a.unlocking = false; });
+    a.ready = a.play().then(() => { a.unlocked = true; }).catch(() => {}).finally(() => { a.unlocking = false; });
   }
   // get every sound ready at the current volume, so the first moves don't wait
   const v = vol();
@@ -133,6 +133,9 @@ function unlockMedia() {
 }
 async function playMedia(kind, mine) {
   const url = await render(kind, mine, vol());
+  if (!pool.some(a => a.unlocked)) {            // the first tap is still switching sound on: give it a moment
+    await Promise.race([Promise.allSettled(pool.map(a => a.ready)), new Promise(r => setTimeout(r, 400))]);
+  }
   const ready = pool.filter(a => a.unlocked);
   const a = ready[next++ % ready.length];
   if (!a) return;
