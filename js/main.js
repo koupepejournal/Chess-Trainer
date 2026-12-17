@@ -1,5 +1,5 @@
 import { S } from './store.js';
-import { $, toast } from './ui.js';
+import { $, toast, notice } from './ui.js';
 import { mountPuzzles } from './puzzles.js';
 import { mountReview } from './review.js';
 import { mountStats } from './stats.js';
@@ -44,10 +44,21 @@ route(location.hash.slice(1) || 'home');
 // ---- installable app ---------------------------------------------------------
 // The service worker keeps the app on the device (instant start, works offline). Browsers only allow
 // it on https:// addresses and on localhost, so it's skipped when the page is opened over plain http.
+// Updates: the app asks for a new version every time it is opened or brought back to the front (an
+// installed app resumed from the app switcher is not reloaded, so the browser would not check by itself).
+// A new version that arrives while the app is starting up is applied straight away; later, a bar offers it.
 if ('serviceWorker' in navigator && isSecureContext) {
+  const opened = performance.now();
   const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').catch(e => console.warn('service worker', e));
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) toast('App updated. Restart it to use the new version.'); });
+  let reloading = false;
+  const check = () => navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {});
+  navigator.serviceWorker.register('sw.js').then(check).catch(e => console.warn('service worker', e));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    if (performance.now() - opened < 20000 || document.visibilityState === 'hidden' || window.__updateNow) { reloading = true; location.reload(); }
+    else notice('A new version of the app is ready.', 'Reload', () => location.reload());
+  });
 }
 // ask the browser not to clear saved progress when the phone is low on space
 navigator.storage?.persist?.().catch(() => {});

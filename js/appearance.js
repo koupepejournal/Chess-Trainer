@@ -66,6 +66,8 @@ export function openSettings() {
       <div class="setrow"><label class="small">Piece animation <select id="set-anim">${[[0, 'Off'], [120, 'Fast'], [200, 'Normal'], [320, 'Slow']].map(([v, n]) =>
         `<option value="${v}" ${get('animation', 200) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
       <div class="setrow"><label class="sw"><input type="checkbox" id="set-coords" ${get('coords', true) ? 'checked' : ''}> Show coordinates</label></div>
+      <h3>App</h3>
+      <div class="setrow"><span class="small" id="set-ver">Version …</span><button class="ghost-btn" id="set-upd">Check for updates</button></div>
       <p class="small">Right-click and drag on the board to draw arrows; right-click a square to circle it. Hold Shift, Alt or Ctrl for other colours. Left-click clears them.</p>`;
     $('#set-close', dlg).onclick = () => dlg.close();
     dlg.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { S.settings.board = b.dataset.board; save(); applyAppearance(); render(); });
@@ -77,6 +79,20 @@ export function openSettings() {
     $('#set-vol', dlg).oninput = e => { S.settings.volume = +e.target.value; save(); };
     $('#set-vol', dlg).onchange = () => play('capture');
     $('#set-test', dlg).onclick = () => { play('move'); setTimeout(() => play('capture'), 300); setTimeout(() => play('check'), 600); };
+    // version = the name of the offline copy the app is running from
+    caches?.keys?.().then(k => { const v = k.find(x => x.startsWith('chesstrainer-')); $('#set-ver', dlg).textContent = v ? 'Version ' + v.slice(13, 20) : 'Version: not installed (running online only)'; }).catch(() => {});
+    $('#set-upd', dlg).onclick = async e => {
+      const b = e.target;
+      const reg = await navigator.serviceWorker?.getRegistration?.();
+      if (!reg) { b.textContent = 'Updates are automatic here'; return; }
+      b.textContent = 'Checking…'; b.disabled = true;
+      window.__updateNow = true;                 // if a new version takes over, reload straight away
+      try { await reg.update(); } catch { /* offline */ }
+      setTimeout(() => {
+        if (!reg.installing && !reg.waiting) { b.textContent = navigator.onLine === false ? 'Offline, try later' : 'You have the latest version'; window.__updateNow = false; }
+        else b.textContent = 'Updating…';
+      }, 2500);
+    };
     $('#set-anim', dlg).onchange = e => { S.settings.animation = +e.target.value; save(); };
     $('#set-coords', dlg).onchange = e => { S.settings.coords = e.target.checked; save(); applyAppearance(); };
   };

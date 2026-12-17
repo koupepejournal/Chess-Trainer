@@ -9,6 +9,15 @@ export function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 3500);
 }
 
+// A bar that stays until dismissed, with one action button.
+export function notice(msg, label, action) {
+  let el = $('#notice');
+  if (!el) { el = document.createElement('div'); el.id = 'notice'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.innerHTML = `<span>${esc(msg)}</span><button class="primary">${esc(label)}</button><button class="x" aria-label="Dismiss">✕</button>`;
+  el.querySelector('.primary').onclick = action;
+  el.querySelector('.x').onclick = () => el.remove();
+}
+
 // Lichess puzzle themes ("angles") offered in the theme filter.
 export const THEMES = [
   ['mix', 'All themes'], ['mateIn1', 'Mate in 1'], ['mateIn2', 'Mate in 2'], ['mateIn3', 'Mate in 3'], ['mate', 'Checkmate'],
