@@ -149,6 +149,14 @@ textarea { font-family: ui-monospace, monospace; font-size: 14px; resize: vertic
 .acc .nm { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acc .num { font-size: 34px; font-weight: 800; line-height: 1.1; }
 .acc .small { color: inherit; opacity: .7; }
+.acc .est { margin-top: 6px; font-size: 13px; opacity: .9; }
+.acc .est b { font-size: 15px; }
+.ghead-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.ghead-btns .primary { min-height: 36px; padding: 6px 14px; border-radius: 8px; }
+.why-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.why-btns .on { background: var(--panel); border-color: currentColor; }
+.why { margin-top: 8px; padding: 10px 12px; border-left: 3px solid #81b64c; background: var(--panel); border-radius: 0 8px 8px 0; }
+.why p { margin: 0 0 8px; line-height: 1.45; }
 .prog .bar { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; }
 .prog .bar i { display: block; height: 100%; background: var(--accent); }
 .prog span { font-size: 13px; color: var(--mute); }

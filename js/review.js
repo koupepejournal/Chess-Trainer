@@ -4,6 +4,7 @@ import { engine, pool } from './engine.js';
 import { S, save } from './store.js';
 import { winPct, winFor, moveAccuracy, gameAccuracy, formatScore, PIECE_VALUE, uciToMove } from './analysis.js';
 import { esc, $, toast } from './ui.js';
+import { whyBad, whyBetter, estimateRating } from './explain.js';
 
 export const CLASSES = {
   brilliant: { sym: '!!', label: 'Brilliant' }, great: { sym: '!', label: 'Great' }, best: { sym: '★', label: 'Best' },
@@ -168,9 +169,10 @@ export function mountReview(root, { playPuzzles }) {
     <aside class="panel" id="rv-panel"></aside>
   </div>`;
 
-  const board = new Board($('#rv-board', root), { onMove: mv => explore(mv) });
+  const board = new Board($('#rv-board', root), { onMove: mv => explore(mv), canMove: () => !replying });
   const panel = $('#rv-panel', root);
   let g = null, ev = [], cls = [], ply = 0, varLine = null, running = null, live = null, liveOn = false, liveLines = [];
+  let replying = null, autoReply = S.settings.autoReply ?? true, why = null, whyLine = null;   // why: which explanation is open
 
   // ---------- import screen
   function importScreen() {
@@ -291,6 +293,7 @@ export function mountReview(root, { playPuzzles }) {
     renderPanel(); show();
   }
   function stopAll() {
+    cancelReply();
     if (running) { running.cancelled = true; running.stop?.(); running = null; }
     if (live) { live.cancelled = true; live.stop?.(); live = null; }
   }
@@ -311,11 +314,12 @@ export function mountReview(root, { playPuzzles }) {
     if (!g) return importScreen();
     const sum = summarize(cls);
     const done = ev.filter(Boolean).length >= g.plies.length + 1;
-    const side = (c) => `<div class="acc ${c}"><div class="nm">${esc(c === 'w' ? g.white : g.black)}${g.me === c ? ' <i>(you)</i>' : ''}</div><div class="num">${fmtAcc(sum[c].acc)}</div><div class="small">accuracy</div></div>`;
+    const est = c => done ? estimateRating(g.plies, ev, c, sum[c].acc) : null;
+    const side = (c) => { const e = est(c); return `<div class="acc ${c}"><div class="nm">${esc(c === 'w' ? g.white : g.black)}${g.me === c ? ' <i>(you)</i>' : ''}</div><div class="num">${fmtAcc(sum[c].acc)}</div><div class="small">accuracy</div>${e ? `<div class="est" title="A rough guess from how accurately this one game was played (average loss ${e.acpl} centipawns per move). One game is a small sample.">Played like <b>~${e.rating}</b></div>` : ''}</div>`; };
     panel.innerHTML = `
       <div class="ghead"><div><b>${esc(g.white)}</b>${g.welo ? ' ' + esc(g.welo) : ''} – <b>${esc(g.black)}</b>${g.belo ? ' ' + esc(g.belo) : ''} <span class="res-t">${esc(g.result)}</span>
         <div class="small">${esc(g.opening || '')}${g.date ? ' · ' + esc(g.date) : ''}${g.site ? ` · <a href="${esc(g.site)}" target="_blank" rel="noopener">original ↗</a>` : ''}</div></div>
-        <button id="rv-new" class="ghost-btn">New game</button></div>
+        <div class="ghead-btns"><button id="rv-new" class="ghost-btn">New game</button><button id="rv-done" class="primary">Done</button></div></div>
       ${g.temp ? '' : `<div class="accrow">${side('w')}${side('b')}</div>
       <div id="rv-prog" class="prog">${done ? '' : running ? '' : `<button id="rv-run" class="primary">Analyse game</button>`}</div>
       <table class="counts"><tbody>${ORDER.filter(k => sum.w.counts[k] || sum.b.counts[k]).map(k =>
@@ -327,6 +331,7 @@ export function mountReview(root, { playPuzzles }) {
       <div class="moves" id="rv-moves"></div>
       ${g.temp ? '' : `<div class="actions"><button id="rv-retry" ${done ? '' : 'disabled'}>Retry my mistakes</button><button id="rv-save" ${done ? '' : 'disabled'}>Save mistakes as puzzles</button><button id="rv-copy">Copy PGN</button></div>`}`;
     $('#rv-new', panel).onclick = () => { stopAll(); importScreen(); };
+    $('#rv-done', panel).onclick = () => { stopAll(); importScreen(); location.hash = '#home'; };
     $('#rv-run', panel) && ($('#rv-run', panel).onclick = () => { renderPanel(); runAnalysis(); });
     $('#rv-live', panel).onchange = e => { liveOn = e.target.checked; refresh(); };
     $('#rv-depth', panel).onchange = e => {
@@ -375,6 +380,8 @@ export function mountReview(root, { playPuzzles }) {
   // ---------- navigation
   function go(p) {
     if (!g) return;
+    cancelReply();
+    if (p !== ply) why = null;
     ply = Math.max(0, Math.min(g.plies.length, p));
     show();
     renderMoves();
@@ -438,14 +445,33 @@ export function mountReview(root, { playPuzzles }) {
     if (!c) { el.innerHTML = `<p><b>${moveNo(ply - 1)} ${esc(m.san)}</b></p><p class="small">${running ? 'Analysing…' : 'Not analysed yet.'}</p>`; return; }
     const who = m.color === g.me ? 'You' : m.color === 'w' ? g.white : g.black;
     let txt = `<div class="eh"><span class="cb big ${c.k}">${CLASSES[c.k].sym}</span><div><b>${moveNo(ply - 1)} ${esc(m.san)}</b> ${VERDICT[c.k]}<div class="small">${esc(who)} · eval ${formatScore(now.s)}</div></div></div>`;
+    const bestSan = before?.b ? sanOf(m.before, before.b) : '';
     if (before?.b && before.b !== m.lan && !['best', 'forced'].includes(c.k)) {
-      txt += `<p>Best was <button class="link" id="rv-best"><b>${esc(sanOf(m.before, before.b))}</b></button> (${formatScore(before.s)}): <span class="pv">${esc(pvSan(m.before, before.pv))}</span></p>`;
+      txt += `<p>Best was <button class="link" id="rv-best"><b>${esc(bestSan)}</b></button> (${formatScore(before.s)}): <span class="pv">${esc(pvSan(m.before, before.pv))}</span></p>`;
+    }
+    // "why?" buttons for weak moves
+    if (['inaccuracy', 'mistake', 'blunder', 'miss'].includes(c.k) && now) {
+      txt += `<div class="why-btns"><button class="ghost-btn ${why === 'bad' ? 'on' : ''}" data-why="bad">Why is ${esc(m.san)} bad?</button>` +
+        (before?.b && before.b !== m.lan ? `<button class="ghost-btn ${why === 'best' ? 'on' : ''}" data-why="best">Why is ${esc(bestSan)} better?</button>` : '') + '</div>';
+      if (why) {
+        const r = why === 'bad' ? whyBad(m, before, now, g.me) : whyBetter(m, before, now, g.me);
+        txt += `<div class="why"><p>${esc(r.text)}</p>${r.line?.uci.length ? '<button id="rv-why-show">Show it on the board</button>' : ''}</div>`;
+        whyLine = r.line;
+      }
     }
     if (['mistake', 'blunder', 'miss'].includes(c.k) && now.pv?.length) {
       txt += `<p class="small">Best reply: <span class="pv">${esc(pvSan(m.after, now.pv, 4))}</span></p>`;
     }
     txt += `<p class="small">Win chance for ${m.color === 'w' ? 'White' : 'Black'}: ${c.wb.toFixed(0)}% → ${c.wa.toFixed(0)}%</p>`;
     el.innerHTML = txt;
+    el.querySelectorAll('[data-why]').forEach(x => x.onclick = () => { why = why === x.dataset.why ? null : x.dataset.why; explain(); });
+    const sw = $('#rv-why-show', el);
+    if (sw) sw.onclick = () => {   // play the explained line on the board as a side line
+      const l = whyLine, base = l.fen === m.after ? ply : ply - 1;
+      varLine = { base, moves: [], fens: [l.fen] };
+      for (const u of l.uci) { try { const x = new Chess(varLine.fens[varLine.fens.length - 1]).move(uciToMove(u)); varLine.moves.push(x); varLine.fens.push(x.after); } catch { break; } }
+      show(); renderMoves();
+    };
     const b = $('#rv-best', el);
     if (b) b.onclick = () => { // play the engine line as a variation
       varLine = { base: ply - 1, moves: [], fens: [m.before] };
@@ -458,10 +484,46 @@ export function mountReview(root, { playPuzzles }) {
   function explainVar() {
     mini();
     const el = $('#rv-explain', panel); if (!el) return;
-    el.innerHTML = `<p><b>Side line:</b> <span class="pv">${esc(varLine.moves.map(m => m.san).join(' '))}</span></p>
-      <div class="actions"><button id="rv-vback">Undo move</button><button id="rv-vexit" class="primary">Back to game</button></div>`;
-    $('#rv-vexit', el).onclick = () => { varLine = null; show(); renderMoves(); };
-    $('#rv-vback', el).onclick = () => { varLine.moves.pop(); varLine.fens.pop(); if (!varLine.moves.length) varLine = null; show(); renderMoves(); };
+    const you = varLine.you, side = you ? (you === 'w' ? 'White' : 'Black') : null;
+    el.innerHTML = `<p><b>Side line:</b> <span class="pv">${esc(varLine.moves.map(m => m.san).join(' ')) || '–'}</span></p>
+      <p class="small">${replying ? 'The engine is answering…' : side && autoReply ? `You're playing ${side}, the engine answers. ` : 'Play any move on the board. '}← takes back your last move; keep pressing it to get back to the game.</p>
+      <label class="sw small"><input type="checkbox" id="rv-auto" ${autoReply ? 'checked' : ''}> Engine answers my moves</label>
+      <div class="actions"><button id="rv-vback">Take back</button><button id="rv-vexit" class="primary">Back to game</button></div>`;
+    $('#rv-vexit', el).onclick = () => { const b = varLine.base; varLine = null; go(b); };
+    $('#rv-vback', el).onclick = () => nav('prev');
+    $('#rv-auto', el).onchange = e => {
+      autoReply = S.settings.autoReply = e.target.checked; save();
+      if (autoReply && varLine?.you && new Chess(curFen()).turn() !== varLine.you) engineReply(); else explainVar();
+    };
+  }
+
+  // the engine plays the other side in a side line
+  function cancelReply() { if (replying) { replying.cancelled = true; replying.stop?.(); replying = null; } }
+  async function engineReply() {
+    const v = varLine, fen = curFen();
+    if (!v || terminalScore(fen)) return;
+    cancelReply();
+    if (live) { live.cancelled = true; live.stop?.(); live = null; }
+    const token = { cancelled: false }; replying = token;
+    explainVar(); refresh();
+    const [r] = await Promise.all([engine().analyse(fen, { depth: 12, token }), new Promise(res => setTimeout(res, 350))]);
+    if (replying !== token) return;
+    replying = null;
+    if (token.cancelled || varLine !== v || curFen() !== fen || !r?.best) return show();
+    try {
+      const mv = new Chess(fen).move(uciToMove(r.best)); mv.auto = true;
+      v.moves.push(mv); v.fens.push(mv.after);
+    } catch { /* ignore */ }
+    show(); renderMoves();
+  }
+  // ← in a side line: take back the engine's answer and your move; with nothing left, back to the game
+  function undoVar() {
+    cancelReply();
+    const ms = varLine.moves, pop = () => { ms.pop(); varLine.fens.pop(); };
+    while (ms.length && ms[ms.length - 1].auto) pop();
+    if (ms.length) pop();
+    if (!ms.length) { const b = varLine.base; varLine = null; return go(b); }
+    show(); renderMoves();
   }
 
   function explore(mv) {
@@ -472,8 +534,12 @@ export function mountReview(root, { playPuzzles }) {
       varLine = { base: ply, moves: [], fens: [fenAt(g, ply)] };
     }
     varLine.moves.push(mv); varLine.fens.push(mv.after);
+    varLine.you ??= mv.color;
     if (!liveOn) { liveOn = true; const cb = $('#rv-live', panel); if (cb) cb.checked = true; }
+    const answer = autoReply && mv.color === varLine.you;
+    if (answer) replying = { cancelled: false };    // keeps the live lines quiet until the engine has answered
     show(); renderMoves();
+    if (answer) { replying = null; engineReply(); }
   }
 
   // ---------- live engine lines
@@ -483,6 +549,7 @@ export function mountReview(root, { playPuzzles }) {
     if (live) { live.cancelled = true; live.stop?.(); live = null; }
     if (!liveOn) { el.innerHTML = ''; return; }
     if (running) { el.innerHTML = '<p class="small">Engine is busy analysing the game.</p>'; return; }
+    if (replying) { el.innerHTML = '<p class="small">The engine is choosing its answer…</p>'; return; }
     const fen = curFen();
     const term = terminalScore(fen);
     if (term) { el.innerHTML = `<p class="small">Game over.</p>`; setBar(term); return; }
@@ -556,7 +623,7 @@ export function mountReview(root, { playPuzzles }) {
   function nav(n) {
     if (!g) return;
     if (varLine) {
-      if (n === 'prev') { varLine.moves.pop(); varLine.fens.pop(); if (!varLine.moves.length) { const b = varLine.base; varLine = null; return go(b); } return show(); }
+      if (n === 'prev') return undoVar();
       const b = varLine.base; varLine = null;
       return go(n === 'start' ? 0 : n === 'end' ? g.plies.length : b + (n === 'next' ? 1 : 0));
     }
